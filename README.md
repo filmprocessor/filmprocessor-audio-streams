@@ -45,6 +45,17 @@ Call `await source.close()` when finished to release any AAC decoder.
 - `opfsWritableSink`, `memorySink`: sink adapters. The memory sink retains the
   complete result and is intended for small files and tests.
 - `decodeInterleavedPcm`, `labelsFromWaveChannelMask`: PCM and channel metadata helpers.
+- `MAX_PROGRAMME_CHANNELS`: the most channels one opened source can combine, `32`.
+- `RangedAudioSourceError`: the error the reader throws; `code` is `'unsupported'`, `'format'` or `'decoder'`.
+- `exactSampleRate(rate)`: returns `{numerator, denominator}` for a whole or 1000/1001 pull-down rate; throws `RangeError` otherwise.
+- `integerSampleRate(rate)`: returns the rate as a whole number of Hz; throws `RangeError` for a fractional rate.
+- `resampledLength(kernel, inputFrames)`: returns the output frame count for an input length.
+- `encodePcm(planes, frames, bitDepth, float = false)`: returns interleaved little-endian PCM bytes as a `Uint8Array`.
+- `WAVEFORM_OVERVIEW_PROBES`: the default number of overview probes, `256`.
+- `WaveformStreamCancelled`: the error `streamWaveformPeaks` throws when `isCancelled()` returns true.
+- `createPeakColumns({columns, lanes})`: returns empty `{columns, lanes, mins, maxs}` peak columns, one `Float32Array` pair per lane.
+- `foldSection(target, planes, {startFrame, frames, totalFrames, mode})`: folds one section's samples into the peak columns; returns nothing.
+- `mergedEnvelope(full, overview, coveredColumns)`: returns `envelope[lane][column]` as `{min, max}`, taking uncovered columns from the overview.
 
 An injected byte source can implement `size` and `read(start, length, signal)`,
 optionally `readMany(runs, signal)`. It must return the requested bytes.
@@ -62,6 +73,13 @@ AAC interoperability depends on the browser's decoder. This package does not
 claim support for every QuickTime layout, compressed codec or edit list.
 
 Apache-2.0; see `LICENSE` and `NOTICE`.
+
+## Development
+
+Run `npm ci`, then `npm run lint`, `npm run format:check` and `npm test`.
+`npm run format` applies the Prettier style. Type definitions sit beside the
+sources in `src/*.d.ts`, and `test/types.test.js` checks that they declare
+every export.
 
 ## Licence history
 

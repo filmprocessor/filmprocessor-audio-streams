@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import {
   createResamplingKernel,
   exactSampleRate,
@@ -8,11 +8,12 @@ import {
   resampleInto,
   resampledLength,
   resamplingSource,
-} from "../src/resampler.js";
+} from '../src/resampler.js';
 
 function tone(rate, frames, hz, amplitude = 0.5) {
   const plane = new Float32Array(frames);
-  for (let i = 0; i < frames; i += 1) plane[i] = amplitude * Math.sin((2 * Math.PI * hz * i) / rate);
+  for (let i = 0; i < frames; i += 1)
+    plane[i] = amplitude * Math.sin((2 * Math.PI * hz * i) / rate);
   return plane;
 }
 
@@ -36,7 +37,7 @@ function memorySource(rate, planes) {
   };
 }
 
-test("rates reduce to their smallest ratio and lengths follow it", () => {
+test('rates reduce to their smallest ratio and lengths follow it', () => {
   const up = createResamplingKernel(44100, 48000);
   assert.equal(up.L, 160);
   assert.equal(up.M, 147);
@@ -55,14 +56,21 @@ test("rates reduce to their smallest ratio and lengths follow it", () => {
   assert.throws(() => exactSampleRate(47000.5), /cannot be converted/);
 });
 
-test("the passband is flat to 20 kHz and what folds back is 100 dB down", () => {
-  for (const [from, to] of [[44100, 48000], [48000, 44100], [96000, 48000]]) {
+test('the passband is flat to 20 kHz and what folds back is 100 dB down', () => {
+  for (const [from, to] of [
+    [44100, 48000],
+    [48000, 44100],
+    [96000, 48000],
+  ]) {
     const kernel = createResamplingKernel(from, to);
     const length = to;
     const flat = convertAll(kernel, tone(from, from, 19900), length);
     let peak = 0;
     for (let n = 4000; n < length - 4000; n += 1) peak = Math.max(peak, Math.abs(flat[n]));
-    assert.ok(Math.abs(20 * Math.log10(peak / 0.5)) < 0.01, `${from}->${to}: 19.9 kHz at ${20 * Math.log10(peak / 0.5)} dB`);
+    assert.ok(
+      Math.abs(20 * Math.log10(peak / 0.5)) < 0.01,
+      `${from}->${to}: 19.9 kHz at ${20 * Math.log10(peak / 0.5)} dB`,
+    );
   }
   const down = createResamplingKernel(96000, 48000);
   const alias = convertAll(down, tone(96000, 96000, 29000), 48000);
@@ -71,7 +79,7 @@ test("the passband is flat to 20 kHz and what folds back is 100 dB down", () => 
   assert.ok(20 * Math.log10(peak / 0.5) < -95, `alias at ${20 * Math.log10(peak / 0.5)} dB`);
 });
 
-test("a 1 kHz tone at 44.1 kHz arrives at 48 kHz within -90 dB", () => {
+test('a 1 kHz tone at 44.1 kHz arrives at 48 kHz within -90 dB', () => {
   const kernel = createResamplingKernel(44100, 48000);
   const input = tone(44100, 44100, 1000);
   const output = convertAll(kernel, input, 48000);
@@ -82,7 +90,7 @@ test("a 1 kHz tone at 44.1 kHz arrives at 48 kHz within -90 dB", () => {
   assert.ok(20 * Math.log10(worst) < -90, `error ${20 * Math.log10(worst)} dB`);
 });
 
-test("converting down, content above the new Nyquist is removed", () => {
+test('converting down, content above the new Nyquist is removed', () => {
   const kernel = createResamplingKernel(96000, 48000);
   const output = convertAll(kernel, tone(96000, 96000, 30000), 48000);
   let peak = 0;
@@ -91,24 +99,33 @@ test("converting down, content above the new Nyquist is removed", () => {
   const passband = convertAll(kernel, tone(96000, 96000, 10000), 48000);
   let error = 0;
   for (let n = 2000; n < 46000; n += 1) {
-    error = Math.max(error, Math.abs(passband[n] - 0.5 * Math.sin((2 * Math.PI * 10000 * n) / 48000)));
+    error = Math.max(
+      error,
+      Math.abs(passband[n] - 0.5 * Math.sin((2 * Math.PI * 10000 * n) / 48000)),
+    );
   }
   assert.ok(20 * Math.log10(error) < -60, `passband error ${20 * Math.log10(error)} dB`);
 });
 
-test("a constant stays exactly constant", () => {
+test('a constant stays exactly constant', () => {
   const kernel = createResamplingKernel(88200, 48000);
   const output = convertAll(kernel, new Float32Array(88200).fill(0.25), 48000);
   for (let n = 1000; n < 47000; n += 1) assert.ok(Math.abs(output[n] - 0.25) < 1e-6);
 });
 
-test("any range converted on its own equals the same range of the whole", async () => {
+test('any range converted on its own equals the same range of the whole', async () => {
   const input = [tone(44100, 30000, 440), tone(44100, 30000, 3700, 0.3)];
   const source = resamplingSource(memorySource(44100, input), 48000);
   assert.equal(source.sampleRate, 48000);
   assert.equal(source.frames, resampledLength(createResamplingKernel(44100, 48000), 30000));
   const whole = await source.read(0, source.frames);
-  for (const [frame, count] of [[0, 1], [0, 997], [12345, 4000], [source.frames - 50, 50], [7, 1]]) {
+  for (const [frame, count] of [
+    [0, 1],
+    [0, 997],
+    [12345, 4000],
+    [source.frames - 50, 50],
+    [7, 1],
+  ]) {
     const part = await source.read(frame, count);
     for (let ch = 0; ch < 2; ch += 1) {
       for (let i = 0; i < count; i += 1) assert.equal(part[ch][i], whole[ch][frame + i]);
@@ -116,7 +133,7 @@ test("any range converted on its own equals the same range of the whole", async 
   }
 });
 
-test("a 48 kHz source passes through untouched", async () => {
+test('a 48 kHz source passes through untouched', async () => {
   const planes = [tone(48000, 1000, 100)];
   const base = memorySource(48000, planes);
   assert.equal(resamplingSource(base, 48000), base);

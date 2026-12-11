@@ -3,7 +3,13 @@
   "version": "0.2.0",
   "description": "Section-based audio reading, waveform peaks, resampling and WAV/RF64 writing.",
   "type": "module",
-  "exports": "./src/index.js",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "types": "./src/index.d.ts",
   "files": [
     "src",
     "examples",
@@ -12,7 +18,10 @@
     "NOTICE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=20"
@@ -29,5 +38,12 @@
     "rf64",
     "resampling",
     "filmprocessor"
-  ]
+  ],
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  }
 }
